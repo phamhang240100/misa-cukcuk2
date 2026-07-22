@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BPMN — grab-express-integration</title>
+<!-- MODELER (không phải viewer) → kéo-thả sửa như bpmn.io. Nút Tải/Lưu để giữ thay đổi. -->
+<link rel="stylesheet" href="https://unpkg.com/bpmn-js@17.11.1/dist/assets/diagram-js.css">
+<link rel="stylesheet" href="https://unpkg.com/bpmn-js@17.11.1/dist/assets/bpmn-js.css">
+<link rel="stylesheet" href="https://unpkg.com/bpmn-js@17.11.1/dist/assets/bpmn-font/css/bpmn.css">
+<style>
+  html, body { margin: 0; height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  #toolbar { position: fixed; top: 0; left: 0; right: 0; height: 46px; background: #1a1a2e; color: #fff;
+             display: flex; align-items: center; gap: 10px; padding: 0 16px; z-index: 10; font-size: 14px; }
+  #toolbar b { font-weight: 600; }
+  #toolbar select { background: #16213e; color: #fff; border: 1px solid #0f3460; border-radius: 6px;
+                    padding: 5px 10px; font-size: 13px; }
+  #toolbar .sp { flex: 1; }
+  #toolbar button { background: #16213e; color: #fff; border: 1px solid #0f3460; border-radius: 6px;
+                    padding: 5px 12px; cursor: pointer; font-size: 13px; }
+  #toolbar button:hover { background: #0f3460; }
+  #toolbar button.primary { background: #2d6a4f; border-color: #40916c; }
+  #toolbar button.primary:hover { background: #40916c; }
+  #dirty { color: #ffd166; font-size: 12px; display: none; }
+  #canvas { position: absolute; top: 46px; left: 0; right: 0; bottom: 0; background: #fafafa; }
+  #err { position: fixed; top: 60px; left: 16px; right: 16px; background: #fee; color: #900;
+         padding: 12px; border-radius: 8px; font-family: monospace; font-size: 12px; white-space: pre-wrap;
+         display: none; z-index: 20; }
+  .bjs-powered-by { display: none; }
+</style>
+<script src="https://unpkg.com/bpmn-js@17.11.1/dist/bpmn-modeler.production.min.js"></script>
+</head>
+<body>
+<div id="toolbar">
+  <b>✏️ BPMN Editor</b>
+  <select id="picker"></select>
+  <span id="dirty">● có thay đổi chưa lưu</span>
+  <span class="sp"></span>
+  <button onclick="zoomFit()">Fit</button>
+  <button onclick="zoomIn()">+</button>
+  <button onclick="zoomOut()">−</button>
+  <button class="primary" onclick="download()">⬇ Tải .bpmn</button>
+  <button class="primary" id="saveBtn" onclick="saveToFile()" title="Ghi đè file (cần chạy qua server hoặc trình duyệt hỗ trợ File System Access)">💾 Lưu</button>
+</div>
+<div id="canvas"></div>
+<div id="err"></div>
+
+<script>
+  // Mỗi process {slug, title, xml}. Modeler cho phép sửa; nhớ Tải/Lưu trước khi đổi process.
+  var PROCESSES = [
+  { slug: "grab-express-flow", title: "Dùng Grab Express trong MISA CukCuk", xml: `<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Def_1" targetNamespace="http://bpmn.io/schema/bpmn">
+  <bpmn:collaboration id="Collaboration_1">
+    <bpmn:participant id="Participant_1" name="Dùng Grab Express trong MISA CukCuk" processRef="Process_grab_express"/>
+  </bpmn:collaboration>
+  <bpmn:process id="Process_grab_express" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_1">
+      <bpmn:lane id="Lane_ql" name="Quản lý nhà hàng"><bpmn:flowNodeRef>Start_1</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_kb</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_kn</bpmn:flowNodeRef><bpmn:flowNodeRef>GW_kn</bpmn:flowNodeRef><bpmn:flowNodeRef>End_loi</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_dakn</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_rep1</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_rep2</bpmn:flowNodeRef><bpmn:flowNodeRef>End_ok</bpmn:flowNodeRef></bpmn:lane>
+      <bpmn:lane id="Lane_tn" name="Thu ngân (POS)"><bpmn:flowNodeRef>Task_order</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_phi</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_cod</bpmn:flowNodeRef><bpmn:flowNodeRef>GW_cod</bpmn:flowNodeRef><bpmn:flowNodeRef>End_khac</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_cat</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_gui</bpmn:flowNodeRef><bpmn:flowNodeRef>GW_gui</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_theodoi</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_auto</bpmn:flowNodeRef><bpmn:flowNodeRef>GW_ketcuc</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_tt</bpmn:flowNodeRef><bpmn:flowNodeRef>GW_fail</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_nhac</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_moilai</bpmn:flowNodeRef><bpmn:flowNodeRef>GW_xuly</bpmn:flowNodeRef><bpmn:flowNodeRef>End_huy</bpmn:flowNodeRef></bpmn:lane>
+      <bpmn:lane id="Lane_ge" name="Grab Express"><bpmn:flowNodeRef>Task_vd</bpmn:flowNodeRef><bpmn:flowNodeRef>Task_giao</bpmn:flowNodeRef></bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start_1" name="Bắt đầu"><bpmn:outgoing>f1</bpmn:outgoing></bpmn:startEvent>
+    <bpmn:task id="Task_kb" name="Khai báo thông tin kết nối Grab Express"><bpmn:incoming>f1</bpmn:incoming><bpmn:outgoing>f2</bpmn:outgoing></bpmn:task>
+    <bpmn:task id="Task_kn" name="Nhấn Kết nối"><bpmn:incoming>f2</bpmn:incoming><bpmn:outgoing>f3</bpmn:outgoing></bpmn:task>
+    <bpmn:exclusiveGateway id="GW_kn" name="Hợp lệ và địa chỉ được Grab phục vụ?"><bpmn:incoming>f3</bpmn:incoming><bpmn:outgoing>f4</bpmn:outgoing><bpmn:outgoing>f5</bpmn:outgoing></bpmn:exclusiveGateway>
+    <bpmn:endEvent id="End_loi" name="Báo lỗi, chưa kết nối"><bpmn:incoming>f4</bpmn:incoming></bpmn:endEvent>
+    <bpmn:task id="Task_dakn" name="Đã kết nối"><bpmn:incoming>f5</bpmn:incoming><bpmn:outgoing>f6</bpmn:outgoing></bpmn:task>
+    <bpmn:task id="Task_order" name="Tạo order, chọn giao Grab Express"><bpmn:incoming>f6</bpmn:incoming><bpmn:outgoing>f7</bpmn:outgoing></bpmn:task>
+    <bpmn:task id="Task_phi" name="Nhập / sửa Phí GH thu khách"><bpmn:incoming>f7</bpmn:incoming><bpmn:outgoing>f8</bpmn:outgoing></bpmn:task>
+    <bpmn:task id="Task_cod" name="Bấm Lưu: đơn thu hộ, COD tự tính bằng Còn phải thu"><bpmn:incoming>f8</bpmn:incoming><bpmn:outgoing>f8b</bpmn:outgoing></bpmn:task>
+    <bpmn:exclusiveGateway id="GW_cod" name="COD trong hạn mức và địa chỉ được Grab phục vụ?"><bpmn:incoming>f8b</bpmn:incoming><bpmn:outgoing>f9</bpmn:outgoing><bpmn:outgoing>f10</bpmn:outgoing></bpmn:exclusiveGateway>
+    <bpmn:endEvent id="End_khac" name="Chọn đối tác giao hàng khác"><bpmn:incoming>f9</bpmn:incoming></bpmn:endEvent>
+    <bpmn:task id="Task_cat" name="Đơn ở Chờ gửi đối tác"><bpmn:incoming>f10</bpmn:incoming><bpmn:incoming>f13b</bpmn:incoming><bpmn:incoming>f24</bpmn:incoming><bpmn:outgoing>f11</bpmn:outgoing></bpmn:task>
+    <bpmn:task id="Task_gui" name="Gửi đơn hàng"><bpmn:incoming>f11</bpmn:incoming><bpmn:outgoing>f12</bpmn:outgoing></bpmn:task>
+    <bpmn:exclusiveGateway id="GW_gui" name="Gửi đơn sang Grab thành công?"><bpmn:incoming>f12</bpmn:incoming><bpmn:outgoing>f13</bpmn:outgoing><bpmn:outgoing>f13b</bpmn:outgoing></bpmn:exclusiveGateway>
+    <bpmn:task id="Task_vd" name="Nhận đơn, tạo vận đơn"><bpmn:incoming>f13</bpmn:incoming><bpmn:outgoing>f14</bpmn:outgoing></bpmn:task>
+    <bpmn:task id="Task_giao" name="Điều phối tài xế, lấy hàng và giao"><bpmn:incoming>f14</bpmn:incoming><bpmn:outgoing>f15</bpmn:outgoing></bpmn:task>
+    <bpmn:task id="Task_theodoi" name="Theo dõi trạng thái ở Sổ giao hàng"><bpmn:incoming>f15</bpmn:incoming><bpmn:outgoing>f16</bpmn:outgoing></bpmn:task>
+    <bpmn:task id="Task_auto" name="Đơn tự cập nhật trạng thái giao theo Grab (không cần bấm Giao hàng)"><bpmn:incoming>f16</bpmn:incoming><bpmn:outgoing>f16b</bpmn:outgoing></bpmn:task>
+    <bpmn:exclusiveGateway id="GW_ketcuc" name="Giao thành công?"><bpmn:incoming>f16b</bpmn:incoming><bpmn:outgoing>f17</bpmn:outgoing><bpmn:outgoing>f18</bpmn:outgoing></bpmn:exclusiveGateway>
+    <bpmn:task id="Task_tt" name="Thu tiền (khi Grab đã giao xong)"><bpmn:incoming>f17</bpmn:incoming><bpmn:outgoing>f21</bpmn:outgoing></bpmn:task>
+    <bpmn:exclusiveGateway id="GW_fail" name="Đã lấy hàng rồi hoàn về quán?"><bpmn:incoming>f18</bpmn:incoming><bpmn:outgoing>f19</bpmn:outgoing><bpmn:outgoing>f20</bpmn:outgoing></bpmn:exclusiveGateway>
+    <bpmn:task id="Task_nhac" name="Nhắc thu ngân xử lý hàng hoàn (món có thể hỏng)"><bpmn:incoming>f19</bpmn:incoming><bpmn:outgoing>f22</bpmn:outgoing></bpmn:task>
+    <bpmn:task id="Task_moilai" name="Đơn tự quay lại Chờ gửi đối tác"><bpmn:incoming>f20</bpmn:incoming><bpmn:outgoing>f23</bpmn:outgoing></bpmn:task>
+    <bpmn:exclusiveGateway id="GW_xuly" name="Thu ngân xử lý thế nào?"><bpmn:incoming>f22</bpmn:incoming><bpmn:incoming>f23</bpmn:incoming><bpmn:outgoing>f24</bpmn:outgoing><bpmn:outgoing>f25</bpmn:outgoing></bpmn:exclusiveGateway>
+    <bpmn:endEvent id="End_huy" name="Hủy đơn"><bpmn:incoming>f25</bpmn:incoming></bpmn:endEvent>
+    <bpmn:task id="Task_rep1" name="Xem Bảng kê hóa đơn, cột Đối tác GH hiện Grab Express"><bpmn:incoming>f21</bpmn:incoming><bpmn:outgoing>f26</bpmn:outgoing></bpmn:task>
+    <bpmn:task id="Task_rep2" name="Xem Doanh thu theo đối tác, dòng Grab Express"><bpmn:incoming>f26</bpmn:incoming><bpmn:outgoing>f27</bpmn:outgoing></bpmn:task>
+    <bpmn:endEvent id="End_ok" name="Kết thúc"><bpmn:incoming>f27</bpmn:incoming></bpmn:endEvent>
+    <bpmn:sequenceFlow id="f1" name="" sourceRef="Start_1" targetRef="Task_kb"/>
+    <bpmn:sequenceFlow id="f2" name="" sourceRef="Task_kb" targetRef="Task_kn"/>
+    <bpmn:sequenceFlow id="f3" name="" sourceRef="Task_kn" targetRef="GW_kn"/>
+    <bpmn:sequenceFlow id="f4" name="Không" sourceRef="GW_kn" targetRef="End_loi"/>
+    <bpmn:sequenceFlow id="f5" name="Có" sourceRef="GW_kn" targetRef="Task_dakn"/>
+    <bpmn:sequenceFlow id="f6" name="" sourceRef="Task_dakn" targetRef="Task_order"/>
+    <bpmn:sequenceFlow id="f7" name="" sourceRef="Task_order" targetRef="Task_phi"/>
+    <bpmn:sequenceFlow id="f8" name="" sourceRef="Task_phi" targetRef="Task_cod"/>
+    <bpmn:sequenceFlow id="f8b" name="" sourceRef="Task_cod" targetRef="GW_cod"/>
+    <bpmn:sequenceFlow id="f9" name="Không" sourceRef="GW_cod" targetRef="End_khac"/>
+    <bpmn:sequenceFlow id="f10" name="Có" sourceRef="GW_cod" targetRef="Task_cat"/>
+    <bpmn:sequenceFlow id="f11" name="" sourceRef="Task_cat" targetRef="Task_gui"/>
+    <bpmn:sequenceFlow id="f12" name="" sourceRef="Task_gui" targetRef="GW_gui"/>
+    <bpmn:sequenceFlow id="f13" name="Có" sourceRef="GW_gui" targetRef="Task_vd"/>
+    <bpmn:sequenceFlow id="f13b" name="Không" sourceRef="GW_gui" targetRef="Task_cat"/>
+    <bpmn:sequenceFlow id="f14" name="" sourceRef="Task_vd" targetRef="Task_giao"/>
+    <bpmn:sequenceFlow id="f15" name="" sourceRef="Task_giao" targetRef="Task_theodoi"/>
+    <bpmn:sequenceFlow id="f16" name="" sourceRef="Task_theodoi" targetRef="Task_auto"/>
+    <bpmn:sequenceFlow id="f16b" name="" sourceRef="Task_auto" targetRef="GW_ketcuc"/>
+    <bpmn:sequenceFlow id="f17" name="Có" sourceRef="GW_ketcuc" targetRef="Task_tt"/>
+    <bpmn:sequenceFlow id="f18" name="Không" sourceRef="GW_ketcuc" targetRef="GW_fail"/>
+    <bpmn:sequenceFlow id="f19" name="Có" sourceRef="GW_fail" targetRef="Task_nhac"/>
+    <bpmn:sequenceFlow id="f20" name="Không" sourceRef="GW_fail" targetRef="Task_moilai"/>
+    <bpmn:sequenceFlow id="f21" name="" sourceRef="Task_tt" targetRef="Task_rep1"/>
+    <bpmn:sequenceFlow id="f22" name="" sourceRef="Task_nhac" targetRef="GW_xuly"/>
+    <bpmn:sequenceFlow id="f23" name="" sourceRef="Task_moilai" targetRef="GW_xuly"/>
+    <bpmn:sequenceFlow id="f24" name="Gửi lại / đổi đối tác" sourceRef="GW_xuly" targetRef="Task_cat"/>
+    <bpmn:sequenceFlow id="f25" name="Hủy đơn" sourceRef="GW_xuly" targetRef="End_huy"/>
+    <bpmn:sequenceFlow id="f26" name="" sourceRef="Task_rep1" targetRef="Task_rep2"/>
+    <bpmn:sequenceFlow id="f27" name="" sourceRef="Task_rep2" targetRef="End_ok"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Collaboration_1">
+      <bpmndi:BPMNShape bpmnElement="Participant_1" isHorizontal="false"><dc:Bounds x="0" y="0" width="1130" height="2600"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="Lane_ql" isHorizontal="false"><dc:Bounds x="0" y="30" width="440" height="2570"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="Lane_tn" isHorizontal="false"><dc:Bounds x="440" y="30" width="440" height="2570"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="Lane_ge" isHorizontal="false"><dc:Bounds x="880" y="30" width="250" height="2570"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="Start_1"><dc:Bounds x="107" y="92" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="0" y="102" width="99" height="17"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="Task_kb"><dc:Bounds x="60" y="195" width="130" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="Task_kn"><dc:Bounds x="60" y="315" width="130" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="GW_kn"><dc:Bounds x="100" y="445" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="0" y="449" width="92" height="43"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="End_loi"><dc:Bounds x="107" y="572" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="0" y="575" width="99" height="30"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="Task_dakn"><dc:Bounds x="250" y="555" width="130" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="Task_order"><dc:Bounds x="500" y="675" width="130" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="Task_phi"><dc:Bounds x="500" y="795" width="130" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="Task_cod"><dc:Bounds x="500" y="915" width="130" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="GW_cod"><dc:Bounds x="540" y="1045" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="440" y="1042" width="92" height="56"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="End_khac"><dc:Bounds x="547" y="1172" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="440" y="1175" width="99" height="30"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="Task_cat"><dc:Bounds x="690" y="1155" width="130" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="Task_gui"><dc:Bounds x="500" y="1275" width="130" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="GW_gui"><dc:Bounds x="540" y="1405" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="440" y="1409" width="92" height="43"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="Task_vd"><dc:Bounds x="940" y="1515" width="130" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="Task_giao"><dc:Bounds x="940" y="1635" width="130" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="Task_theodoi"><dc:Bounds x="500" y="1755" width="130" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="Task_auto"><dc:Bounds x="500" y="1875" width="130" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="GW_ketcuc"><dc:Bounds x="540" y="2005" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="440" y="2015" width="92" height="30"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="Task_tt"><dc:Bounds x="500" y="2115" width="130" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="GW_fail"><dc:Bounds x="730" y="2125" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="703" y="2181" width="104" height="32"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="Task_nhac"><dc:Bounds x="500" y="2235" width="130" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="Task_moilai"><dc:Bounds x="690" y="2235" width="130" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="GW_xuly"><dc:Bounds x="540" y="2365" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="440" y="2375" width="92" height="30"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="End_huy"><dc:Bounds x="547" y="2492" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="440" y="2502" width="99" height="17"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="Task_rep1"><dc:Bounds x="60" y="2235" width="130" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="Task_rep2"><dc:Bounds x="60" y="2355" width="130" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape bpmnElement="End_ok"><dc:Bounds x="107" y="2492" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="0" y="2502" width="99" height="17"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge bpmnElement="f1"><di:waypoint x="125" y="128"/><di:waypoint x="125" y="195"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="f2"><di:waypoint x="125" y="265"/><di:waypoint x="125" y="315"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="f3"><di:waypoint x="125" y="385"/><di:waypoint x="125" y="445"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="f4"><di:waypoint x="125" y="495"/><di:waypoint x="125" y="572"/><bpmndi:BPMNLabel><dc:Bounds x="133" y="518" width="31" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="f5"><di:waypoint x="150" y="470"/><di:waypoint x="170" y="470"/><di:waypoint x="170" y="535"/><di:waypoint x="315" y="535"/><di:waypoint x="315" y="555"/><bpmndi:BPMNLabel><dc:Bounds x="178" y="463" width="24" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="f6"><di:waypoint x="315" y="625"/><di:waypoint x="315" y="650"/><di:waypoint x="565" y="650"/><di:waypoint x="565" y="675"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="f7"><di:waypoint x="565" y="745"/><di:waypoint x="565" y="795"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="f8"><di:waypoint x="565" y="865"/><di:waypoint x="565" y="915"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="f8b"><di:waypoint x="565" y="985"/><di:waypoint x="565" y="1045"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="f9"><di:waypoint x="565" y="1095"/><di:waypoint x="565" y="1172"/><bpmndi:BPMNLabel><dc:Bounds x="573" y="1118" width="31" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="f10"><di:waypoint x="590" y="1070"/><di:waypoint x="610" y="1070"/><di:waypoint x="610" y="1135"/><di:waypoint x="739" y="1135"/><di:waypoint x="739" y="1155"/><bpmndi:BPMNLabel><dc:Bounds x="618" y="1063" width="24" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="f11"><di:waypoint x="755" y="1225"/><di:waypoint x="755" y="1250"/><di:waypoint x="565" y="1250"/><di:waypoint x="565" y="1275"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="f12"><di:waypoint x="565" y="1345"/><di:waypoint x="565" y="1405"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="f13"><di:waypoint x="565" y="1455"/><di:waypoint x="565" y="1485"/><di:waypoint x="1005" y="1485"/><di:waypoint x="1005" y="1515"/><bpmndi:BPMNLabel><dc:Bounds x="573" y="1478" width="24" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="f13b"><di:waypoint x="590" y="1430"/><di:waypoint x="624" y="1430"/><di:waypoint x="624" y="1131"/><di:waypoint x="755" y="1131"/><di:waypoint x="755" y="1155"/><bpmndi:BPMNLabel><dc:Bounds x="596" y="1410" width="31" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="f14"><di:waypoint x="1005" y="1585"/><di:waypoint x="1005" y="1635"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="f15"><di:waypoint x="1005" y="1705"/><di:waypoint x="1005" y="1730"/><di:waypoint x="565" y="1730"/><di:waypoint x="565" y="1755"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="f16"><di:waypoint x="565" y="1825"/><di:waypoint x="565" y="1875"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="f16b"><di:waypoint x="565" y="1945"/><di:waypoint x="565" y="2005"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="f17"><di:waypoint x="565" y="2055"/><di:waypoint x="565" y="2115"/><bpmndi:BPMNLabel><dc:Bounds x="573" y="2078" width="24" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="f18"><di:waypoint x="590" y="2030"/><di:waypoint x="610" y="2030"/><di:waypoint x="610" y="2105"/><di:waypoint x="755" y="2105"/><di:waypoint x="755" y="2125"/><bpmndi:BPMNLabel><dc:Bounds x="618" y="2023" width="31" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="f19"><di:waypoint x="730" y="2150"/><di:waypoint x="710" y="2150"/><di:waypoint x="710" y="2215"/><di:waypoint x="565" y="2215"/><di:waypoint x="565" y="2235"/><bpmndi:BPMNLabel><dc:Bounds x="678" y="2143" width="24" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="f20"><di:waypoint x="755" y="2175"/><di:waypoint x="755" y="2235"/><bpmndi:BPMNLabel><dc:Bounds x="740" y="2213" width="31" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="f21"><di:waypoint x="565" y="2185"/><di:waypoint x="565" y="2210"/><di:waypoint x="125" y="2210"/><di:waypoint x="125" y="2235"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="f22"><di:waypoint x="565" y="2305"/><di:waypoint x="565" y="2335"/><di:waypoint x="557" y="2335"/><di:waypoint x="557" y="2365"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="f23"><di:waypoint x="755" y="2305"/><di:waypoint x="755" y="2335"/><di:waypoint x="573" y="2335"/><di:waypoint x="573" y="2365"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="f24"><di:waypoint x="590" y="2390"/><di:waypoint x="640" y="2390"/><di:waypoint x="640" y="1115"/><di:waypoint x="771" y="1115"/><di:waypoint x="771" y="1155"/><bpmndi:BPMNLabel><dc:Bounds x="596" y="2370" width="130" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="f25"><di:waypoint x="565" y="2415"/><di:waypoint x="565" y="2492"/><bpmndi:BPMNLabel><dc:Bounds x="573" y="2438" width="43" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="f26"><di:waypoint x="125" y="2305"/><di:waypoint x="125" y="2355"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge bpmnElement="f27"><di:waypoint x="125" y="2425"/><di:waypoint x="125" y="2492"/></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>` }
+];
+
+  var modeler = new BpmnJS({ container: '#canvas' });
+  var current = null;           // process đang mở
+  var dirty = false;            // có sửa chưa lưu
+  var fileHandles = {};         // slug → FileSystemFileHandle (nếu đã chọn/mở qua FS API)
+
+  var picker = document.getElementById('picker');
+  PROCESSES.forEach(function (p) {
+    var o = document.createElement('option');
+    o.value = p.slug; o.textContent = p.title;
+    picker.appendChild(o);
+  });
+  picker.addEventListener('change', function () {
+    if (dirty && !confirm('Process này có thay đổi chưa lưu. Đổi sẽ mất. Tiếp tục?')) {
+      picker.value = current.slug; return;
+    }
+    location.hash = picker.value;
+  });
+
+  function setDirty(v) { dirty = v; document.getElementById('dirty').style.display = v ? 'inline' : 'none'; }
+
+  function show(slug) {
+    var p = PROCESSES.filter(function (x) { return x.slug === slug; })[0] || PROCESSES[0];
+    if (!p) return;
+    current = p; picker.value = p.slug;
+    document.title = 'BPMN — ' + p.title;
+    document.getElementById('err').style.display = 'none';
+    modeler.importXML(p.xml).then(function () {
+      zoomFit(); setDirty(false);
+      // đánh dấu dirty khi user sửa
+      modeler.on('commandStack.changed', function () { setDirty(true); });
+    }).catch(function (e) {
+      var el = document.getElementById('err');
+      el.style.display = 'block';
+      el.textContent = 'Lỗi render "' + p.title + '":\n' + (e && e.message ? e.message : e) +
+        (e && e.warnings ? '\n\nWarnings:\n' + JSON.stringify(e.warnings, null, 2) : '');
+      console.error(e);
+    });
+  }
+
+  // Lấy XML hiện tại (đã sửa) từ modeler
+  function currentXml() {
+    return modeler.saveXML({ format: true }).then(function (r) { return r.xml; });
+  }
+
+  // Tải file .bpmn về máy (chế độ đơn giản — không cần server)
+  window.download = function () {
+    currentXml().then(function (xml) {
+      var blob = new Blob([xml], { type: 'application/xml' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = current.slug + '.bpmn';
+      a.click(); URL.revokeObjectURL(a.href);
+      setDirty(false);
+    });
+  };
+
+  // Lưu ghi đè file gốc (cần File System Access API — Chrome/Edge, chạy qua http(s) hoặc file mở qua picker)
+  window.saveToFile = function () {
+    currentXml().then(function (xml) {
+      if (!window.showSaveFilePicker) {
+        alert('Trình duyệt không hỗ trợ ghi file trực tiếp.\nDùng nút "⬇ Tải .bpmn" rồi chép đè vào repo,\nhoặc chạy qua server (xem hướng dẫn cuối file HTML).');
+        return;
+      }
+      var h = fileHandles[current.slug];
+      var chain = h ? Promise.resolve(h) : window.showSaveFilePicker({
+        suggestedName: current.slug + '.bpmn',
+        types: [{ description: 'BPMN', accept: { 'application/xml': ['.bpmn'] } }]
+      }).then(function (handle) { fileHandles[current.slug] = handle; return handle; });
+      chain.then(function (handle) {
+        return handle.createWritable().then(function (w) {
+          return w.write(xml).then(function () { return w.close(); });
+        });
+      }).then(function () { setDirty(false); }).catch(function (e) { if (e.name !== 'AbortError') alert('Lưu lỗi: ' + e.message); });
+    });
+  };
+
+  window.zoomFit = function () { modeler.get('canvas').zoom('fit-viewport', 'auto'); };
+  window.zoomIn  = function () { modeler.get('zoomScroll').stepZoom(1); };
+  window.zoomOut = function () { modeler.get('zoomScroll').stepZoom(-1); };
+  window.addEventListener('hashchange', function () { show(location.hash.slice(1)); });
+  window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+  show(location.hash.slice(1) || (PROCESSES[0] && PROCESSES[0].slug));
+</script>
+<!--
+  ═══ CÁCH DÙNG ═══
+  1. Double-click file này → mở trình duyệt → KÉO-THẢ sửa như bpmn.io (thêm/xóa node, đổi nhãn, vẽ mũi tên).
+  2. Giữ thay đổi:
+     • "⬇ Tải .bpmn"  → tải file đã sửa về máy, chép đè vào docs/{feature}/bpmn/{slug}.bpmn (LUÔN dùng được).
+     • "💾 Lưu"        → ghi đè trực tiếp (Chrome/Edge, lần đầu chọn đúng file gốc). Cần chạy qua server:
+         cd docs/{feature}/bpmn && npx serve   (rồi mở http://localhost:3000/_viewer.html)
+  3. Sau khi sửa tay + lưu .bpmn: KHÔNG chạy lại `node bpmn-build.mjs` (sẽ regen đè mất sửa tay).
+     Muốn giữ cả 2: sửa IR .ir.json rồi build lại, hoặc chỉ sửa tay trên .bpmn.
+-->
+</body>
+</html>

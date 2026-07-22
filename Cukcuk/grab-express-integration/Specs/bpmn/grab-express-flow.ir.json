@@ -1,0 +1,76 @@
+{
+  "process": { "id": "Process_grab_express", "title": "Dùng Grab Express trong MISA CukCuk" },
+  "lanes": [
+    { "id": "Lane_ql", "name": "Quản lý nhà hàng" },
+    { "id": "Lane_tn", "name": "Thu ngân (POS)" },
+    { "id": "Lane_ge", "name": "Grab Express" }
+  ],
+  "nodes": [
+    { "id": "Start_1",   "kind": "start",   "lane": "Lane_ql", "name": "Bắt đầu" },
+    { "id": "Task_kb",   "kind": "task",    "lane": "Lane_ql", "name": "Khai báo thông tin kết nối Grab Express" },
+    { "id": "Task_kn",   "kind": "task",    "lane": "Lane_ql", "name": "Nhấn Kết nối" },
+    { "id": "GW_kn",     "kind": "gateway", "lane": "Lane_ql", "name": "Hợp lệ và địa chỉ được Grab phục vụ?" },
+    { "id": "End_loi",   "kind": "end",     "lane": "Lane_ql", "name": "Báo lỗi, chưa kết nối" },
+    { "id": "Task_dakn", "kind": "task",    "lane": "Lane_ql", "name": "Đã kết nối" },
+
+    { "id": "Task_order","kind": "task",    "lane": "Lane_tn", "name": "Tạo order, chọn giao Grab Express" },
+    { "id": "Task_phi",  "kind": "task",    "lane": "Lane_tn", "name": "Nhập / sửa Phí GH thu khách" },
+    { "id": "Task_cod",  "kind": "task",    "lane": "Lane_tn", "name": "Bấm Lưu: đơn thu hộ, COD tự tính bằng Còn phải thu" },
+    { "id": "GW_cod",    "kind": "gateway", "lane": "Lane_tn", "name": "COD trong hạn mức và địa chỉ được Grab phục vụ?" },
+    { "id": "End_khac",  "kind": "end",     "lane": "Lane_tn", "name": "Chọn đối tác giao hàng khác" },
+    { "id": "Task_cat",  "kind": "task",    "lane": "Lane_tn", "name": "Đơn ở Chờ gửi đối tác" },
+    { "id": "Task_gui",  "kind": "task",    "lane": "Lane_tn", "name": "Gửi đơn hàng" },
+    { "id": "GW_gui",    "kind": "gateway", "lane": "Lane_tn", "name": "Gửi đơn sang Grab thành công?" },
+
+    { "id": "Task_vd",   "kind": "task",    "lane": "Lane_ge", "name": "Nhận đơn, tạo vận đơn" },
+    { "id": "Task_giao", "kind": "task",    "lane": "Lane_ge", "name": "Điều phối tài xế, lấy hàng và giao" },
+
+    { "id": "Task_theodoi","kind": "task",  "lane": "Lane_tn", "name": "Theo dõi trạng thái ở Sổ giao hàng" },
+    { "id": "Task_auto", "kind": "task",    "lane": "Lane_tn", "name": "Đơn tự cập nhật trạng thái giao theo Grab (không cần bấm Giao hàng)" },
+    { "id": "GW_ketcuc", "kind": "gateway", "lane": "Lane_tn", "name": "Giao thành công?" },
+
+    { "id": "Task_tt",   "kind": "task",    "lane": "Lane_tn", "name": "Thu tiền (khi Grab đã giao xong)" },
+
+    { "id": "GW_fail",   "kind": "gateway", "lane": "Lane_tn", "name": "Đã lấy hàng rồi hoàn về quán?" },
+    { "id": "Task_nhac", "kind": "task",    "lane": "Lane_tn", "name": "Nhắc thu ngân xử lý hàng hoàn (món có thể hỏng)" },
+    { "id": "Task_moilai","kind": "task",   "lane": "Lane_tn", "name": "Đơn tự quay lại Chờ gửi đối tác" },
+    { "id": "GW_xuly",   "kind": "gateway", "lane": "Lane_tn", "name": "Thu ngân xử lý thế nào?" },
+    { "id": "End_huy",   "kind": "end",     "lane": "Lane_tn", "name": "Hủy đơn" },
+
+    { "id": "Task_rep1", "kind": "task",    "lane": "Lane_ql", "name": "Xem Bảng kê hóa đơn, cột Đối tác GH hiện Grab Express" },
+    { "id": "Task_rep2", "kind": "task",    "lane": "Lane_ql", "name": "Xem Doanh thu theo đối tác, dòng Grab Express" },
+    { "id": "End_ok",    "kind": "end",     "lane": "Lane_ql", "name": "Kết thúc" }
+  ],
+  "flows": [
+    { "id": "f1",  "src": "Start_1",   "tgt": "Task_kb" },
+    { "id": "f2",  "src": "Task_kb",   "tgt": "Task_kn" },
+    { "id": "f3",  "src": "Task_kn",   "tgt": "GW_kn" },
+    { "id": "f4",  "src": "GW_kn",     "tgt": "End_loi",   "name": "Không" },
+    { "id": "f5",  "src": "GW_kn",     "tgt": "Task_dakn", "name": "Có" },
+    { "id": "f6",  "src": "Task_dakn", "tgt": "Task_order" },
+    { "id": "f7",  "src": "Task_order","tgt": "Task_phi" },
+    { "id": "f8",  "src": "Task_phi",  "tgt": "Task_cod" },
+    { "id": "f8b", "src": "Task_cod",  "tgt": "GW_cod" },
+    { "id": "f9",  "src": "GW_cod",    "tgt": "End_khac",  "name": "Không" },
+    { "id": "f10", "src": "GW_cod",    "tgt": "Task_cat",  "name": "Có" },
+    { "id": "f11", "src": "Task_cat",  "tgt": "Task_gui" },
+    { "id": "f12", "src": "Task_gui",  "tgt": "GW_gui" },
+    { "id": "f13", "src": "GW_gui",    "tgt": "Task_vd",   "name": "Có" },
+    { "id": "f13b","src": "GW_gui",    "tgt": "Task_cat",  "name": "Không" },
+    { "id": "f14", "src": "Task_vd",   "tgt": "Task_giao" },
+    { "id": "f15", "src": "Task_giao", "tgt": "Task_theodoi" },
+    { "id": "f16", "src": "Task_theodoi","tgt": "Task_auto" },
+    { "id": "f16b","src": "Task_auto", "tgt": "GW_ketcuc" },
+    { "id": "f17", "src": "GW_ketcuc", "tgt": "Task_tt",   "name": "Có" },
+    { "id": "f18", "src": "GW_ketcuc", "tgt": "GW_fail",   "name": "Không" },
+    { "id": "f19", "src": "GW_fail",   "tgt": "Task_nhac", "name": "Có" },
+    { "id": "f20", "src": "GW_fail",   "tgt": "Task_moilai","name": "Không" },
+    { "id": "f21", "src": "Task_tt",   "tgt": "Task_rep1" },
+    { "id": "f22", "src": "Task_nhac", "tgt": "GW_xuly" },
+    { "id": "f23", "src": "Task_moilai","tgt": "GW_xuly" },
+    { "id": "f24", "src": "GW_xuly",   "tgt": "Task_cat",  "name": "Gửi lại / đổi đối tác" },
+    { "id": "f25", "src": "GW_xuly",   "tgt": "End_huy",   "name": "Hủy đơn" },
+    { "id": "f26", "src": "Task_rep1", "tgt": "Task_rep2" },
+    { "id": "f27", "src": "Task_rep2", "tgt": "End_ok" }
+  ]
+}

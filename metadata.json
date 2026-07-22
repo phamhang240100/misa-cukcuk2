@@ -1,0 +1,8 @@
+{
+  "name": "CukCuk Grab Express Integration",
+  "description": "Ứng dụng tích hợp dịch vụ giao hàng Grab Express cho hệ thống phần mềm quản lý nhà hàng CukCuk.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
